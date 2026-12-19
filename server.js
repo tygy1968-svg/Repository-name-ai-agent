@@ -1,3 +1,4 @@
+import { resolveChatModel, chatRequest } from "./chat-model.js";
 import { createAssistantCore, SHARED_CORE_VERSION } from "./assistant-core.js";
 import { CONTINUITY_VERSION, buildContinuityContext } from "./continuity.js";
 import { RELIABILITY_VERSION, GROUP_IDENTITY_HINT, telegramDecision, createTelegramQueue, createNoticeLimiter, splitTelegramText, telegramFailureText, isAccountError } from "./telegram-reliability.js";
@@ -42,7 +43,7 @@ console.log("SERVER_VERSION: call_sessions_debug_enabled_2026_05_06");
 // ---------- CONST ----------
 const TELEGRAM_API = `https://api.telegram.org/bot${TELEGRAM_TOKEN}`;
 const OPENAI_ENDPOINT = "https://api.openai.com/v1/chat/completions";
-const CHAT_MODEL = process.env.OPENAI_CHAT_MODEL || "gpt-4o";
+const CHAT_MODEL = resolveChatModel(process.env.OPENAI_CHAT_MODEL);
 console.log("KUZYA_MODEL_CONFIG:", { channel: "telegram", model: CHAT_MODEL });
 const SUPABASE_MEMORY_URL = `${SUPABASE_URL}/rest/v1/memory`;
 const SUPABASE_CALL_SESSIONS_URL = `${SUPABASE_URL}/rest/v1/call_sessions`;
@@ -1870,7 +1871,7 @@ async function openaiChat(messages, { temperature = 0.6, max_tokens = 300, timeo
     method: "POST",
     headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
     signal: AbortSignal.timeout(timeoutMs),
-    body: JSON.stringify({ model: CHAT_MODEL, temperature, max_tokens, messages })
+    body: JSON.stringify(chatRequest(CHAT_MODEL, messages, { temperature, max_tokens }))
   }); } catch (error) {
     modelHealth.lastError = { code: ['TimeoutError', 'AbortError'].includes(error?.name) ? 'timeout' : 'network_unavailable', at: new Date().toISOString() };
     throw error;
